@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Payments Finance Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+--bg:#F5F5F7;--surface:#FFFFFF;--border:#E5E5EA;--border-light:#F2F2F7;
+--t1:#1D1D1F;--t2:#6E6E73;--t3:#AEAEB2;
+--blue:#0071E3;--blue-s:#EBF3FE;--green:#30D158;--green-s:#EAFAF0;
+--red:#FF3B30;--red-s:#FFF0EF;--orange:#FF9F0A;--orange-s:#FFF8EC;
+--purple:#BF5AF2;--purple-s:#F7EEFE;--teal:#32ADE6;--teal-s:#EBF7FD;
+--accent:#5E5CE6;--accent-s:#EEEEFE;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Figtree',sans-serif;background:var(--bg);color:var(--t1);-webkit-font-smoothing:antialiased}
+.app{display:flex;min-height:100vh}
+/* SIDEBAR */
+.sidebar{width:220px;background:rgba(255,255,255,0.92);backdrop-filter:blur(24px);border-right:1px solid var(--border);position:fixed;height:100vh;display:flex;flex-direction:column;z-index:10}
+.logo{display:flex;align-items:center;gap:10px;padding:18px 18px 16px}
+.logo-ic{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--blue),var(--teal));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:15px}
+.logo-tx{font-weight:700;font-size:15px;letter-spacing:-0.3px}
+.logo-tx span{display:block;font-weight:500;font-size:10px;color:var(--t2);letter-spacing:0}
+.nav{flex:1;overflow-y:auto;padding:6px 10px}
+.nav-sec{font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:var(--t3);font-weight:700;padding:12px 10px 5px}
+.nav-it{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;font-size:13px;font-weight:500;color:var(--t2);cursor:pointer;margin-bottom:1px;transition:.15s}
+.nav-it:hover{background:var(--border-light);color:var(--t1)}
+.nav-it.active{background:var(--blue-s);color:var(--blue);font-weight:600}
+.nav-it svg{width:16px;height:16px}
+.side-foot{border-top:1px solid var(--border);padding:12px;display:flex;align-items:center;gap:9px}
+.avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--purple));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12px}
+.side-foot .nm{font-size:12px;font-weight:600}
+.side-foot .rl{font-size:10.5px;color:var(--t2)}
+/* MAIN */
+.main{margin-left:220px;flex:1}
+.topbar{height:60px;background:rgba(255,255,255,0.92);backdrop-filter:blur(24px);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:0 24px}
+.topbar h1{font-size:17px;font-weight:700;letter-spacing:-0.3px}
+.topbar .sub{font-size:12px;color:var(--t2);margin-top:1px}
+.tb-right{display:flex;align-items:center;gap:12px}
+.periods{display:flex;background:var(--border-light);border-radius:8px;padding:2px}
+.periods button{border:0;background:none;font-family:inherit;font-size:11.5px;font-weight:600;color:var(--t2);padding:5px 11px;border-radius:6px;cursor:pointer}
+.periods button.active{background:#fff;color:var(--t1);box-shadow:0 1px 2px rgba(0,0,0,0.08)}
+.export{border:0;background:var(--blue);color:#fff;font-family:inherit;font-size:12px;font-weight:600;padding:8px 15px;border-radius:9px;cursor:pointer}
+.content{padding:20px 24px}
+.page{display:none}
+.page.active{display:block;animation:fadeUp .35s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.crumb{font-size:12px;color:var(--t2);margin-bottom:14px}
+.crumb a{color:var(--blue);text-decoration:none;cursor:pointer}
+/* GRIDS */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
+.g31{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:12px}
+.g13{display:grid;grid-template-columns:1fr 2fr;gap:12px;margin-bottom:12px}
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;transition:.2s}
+.card:hover{box-shadow:0 6px 20px rgba(0,0,0,0.07)}
+.card h3{font-size:13.5px;font-weight:700;margin-bottom:2px}
+.card .csub{font-size:11px;color:var(--t2);margin-bottom:14px}
+/* KPI */
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px}
+.kpi:hover{box-shadow:0 6px 20px rgba(0,0,0,0.07)}
+.kpi-ic{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;margin-bottom:11px}
+.kpi-ic svg{width:18px;height:18px;color:#fff}
+.kpi-lb{font-size:10.5px;text-transform:uppercase;letter-spacing:0.07em;color:var(--t3);font-weight:600}
+.kpi-vl{font-size:23px;font-weight:700;letter-spacing:-0.5px;margin:3px 0 7px}
+.pill{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px}
+.pill.up{background:var(--green-s);color:#1A9E42}
+.pill.dn{background:var(--red-s);color:#CC2F26}
+.pill.wn{background:var(--orange-s);color:#C07500}
+.kpi-ft{font-size:10.5px;color:var(--t3);margin-left:6px}
+/* ALERTS */
+.alert{display:flex;gap:11px;align-items:flex-start;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:13px 15px}
+.alert .dot{width:30px;height:30px;border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.alert .dot svg{width:15px;height:15px;color:#fff}
+.alert .at{font-size:13px;font-weight:600}
+.alert .ad{font-size:11.5px;color:var(--t2);margin-top:1px}
+/* DRILL */
+.drill{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;cursor:pointer;position:relative;transition:.2s}
+.drill:hover{box-shadow:0 6px 20px rgba(0,0,0,0.08);transform:translateY(-1px)}
+.drill .dic{width:44px;height:44px;border-radius:11px;display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+.drill .dic svg{width:22px;height:22px;color:#fff}
+.drill h4{font-size:14px;font-weight:700;margin-bottom:4px}
+.drill p{font-size:11.5px;color:var(--t2);line-height:1.45;margin-bottom:11px}
+.drill .ms{display:flex;gap:16px;border-top:1px solid var(--border-light);padding-top:10px}
+.drill .ms div .l{font-size:9.5px;text-transform:uppercase;color:var(--t3);font-weight:600}
+.drill .ms div .v{font-size:14px;font-weight:700;margin-top:1px}
+.drill .arr{position:absolute;top:16px;right:16px;color:var(--t3);font-size:16px;transition:.2s}
+.drill:hover .arr{transform:translateX(3px);color:var(--blue)}
+/* WATERFALL */
+.wf-row{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+.wf-lb{width:130px;font-size:12px;color:var(--t2);flex-shrink:0}
+.wf-tr{flex:1;height:20px;background:var(--border-light);border-radius:5px;position:relative;overflow:hidden}
+.wf-fl{height:100%;border-radius:5px;display:flex;align-items:center;padding-left:8px}
+.wf-fl span{font-size:10.5px;font-weight:700;color:#fff}
+.wf-vl{width:74px;text-align:right;font-size:12px;font-weight:700;flex-shrink:0}
+/* PROGRESS */
+.pg-row{display:flex;align-items:center;gap:11px;margin-bottom:11px}
+.pg-lb{width:140px;font-size:12px;color:var(--t2);flex-shrink:0}
+.pg-tr{flex:1;height:7px;background:var(--border-light);border-radius:4px;overflow:hidden}
+.pg-fl{height:100%;border-radius:4px}
+.pg-vl{width:52px;text-align:right;font-size:12px;font-weight:700}
+/* CHART */
+.chart-wrap{position:relative;height:240px}
+.chart-sm{position:relative;height:200px}
+.legend{display:flex;gap:14px;margin-bottom:12px;flex-wrap:wrap}
+.legend div{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--t2);font-weight:500}
+.legend .sw{width:9px;height:9px;border-radius:3px}
+/* MINI STATS */
+.mini{display:flex;border-top:1px solid var(--border-light);margin-top:14px;padding-top:12px}
+.mini div{flex:1;text-align:center}
+.mini .l{font-size:10px;text-transform:uppercase;color:var(--t3);font-weight:600}
+.mini .v{font-size:18px;font-weight:700;margin-top:2px}
+/* TABLE */
+table{width:100%;border-collapse:collapse}
+th{font-size:10px;text-transform:uppercase;letter-spacing:0.05em;color:var(--t3);font-weight:700;text-align:left;padding:9px 8px;border-bottom:1px solid var(--border-light)}
+td{font-size:12.5px;padding:10px 8px;border-bottom:1px solid var(--border-light)}
+tr:hover td{background:var(--bg)}
+.tp{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:5px}
+/* INSIGHT */
+.insight{border-radius:10px;padding:13px 15px;margin-bottom:12px}
+.insight.b{background:var(--blue-s)}.insight.o{background:var(--orange-s)}
+.insight.g{background:var(--green-s)}.insight.r{background:var(--red-s)}
+.insight .it{font-size:12.5px;font-weight:700;margin-bottom:3px}
+.insight .id{font-size:12px;color:var(--t2);line-height:1.5}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-ic">P</div>
+    <div class="logo-tx">PayFinance<span>Digital Payments Group</span></div>
+  </div>
+  <nav class="nav">
+    <div class="nav-sec">Main</div>
+    <div class="nav-it active" onclick="showPage('overview',this)"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>Overview</div>
+    <div class="nav-it" onclick="showPage('payments',this)"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>Payments Performance</div>
+    <div class="nav-it" onclick="showPage('pnl',this)"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>P&amp;L Analysis</div>
+    <div class="nav-it" onclick="showPage('wc',this)"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-6.219-8.56"/></svg>Working Capital</div>
+    <div class="nav-it" onclick="showPage('bva',this)"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Budget vs Actual</div>
+    <div class="nav-it" onclick="showPage('cash',this)"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>Cash Flow</div>
+    <div class="nav-sec">Analytics</div>
+    <div class="nav-it" onclick="showPage('reg',this)"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Regulatory &amp; Capital</div>
+    <div class="nav-it" onclick="showPage('returns',this)"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>Capital Returns</div>
+    <div class="nav-sec">Reports</div>
+    <div class="nav-it" onclick="showPage('ifrs',this)"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>IFRS &amp; Compliance</div>
+  </nav>
+  <div class="side-foot">
+    <div class="avatar">DM</div>
+    <div><div class="nm">CA Darshan Majithia</div><div class="rl">Finance Manager</div></div>
+  </div>
+</aside>
+
+<div class="main">
+<div class="topbar">
+  <div><h1 id="ptitle">Finance Overview</h1><div class="sub" id="psub">Digital payments group performance summary</div></div>
+  <div class="tb-right">
+    <div class="periods"><button>WTD</button><button>MTD</button><button class="active">QTD</button><button>YTD</button></div>
+    <button class="export">Export</button>
+  </div>
+</div>
+<div class="content">
+
+<!-- OVERVIEW -->
+<div class="page active" id="overview">
+  <div class="g3">
+    <div class="alert"><div class="dot" style="background:var(--red)"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg></div><div><div class="at">Chargeback ratio up 22 bps</div><div class="ad">Now 0.61% of TPV, nearing the 0.65% scheme threshold</div></div></div>
+    <div class="alert"><div class="dot" style="background:var(--orange)"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div><div><div class="at">CBO capital buffer at 14.2%</div><div class="ad">Above 12% minimum but tightening as volume scales</div></div></div>
+    <div class="alert"><div class="dot" style="background:var(--green)"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div><div><div class="at">Take rate held at 1.38%</div><div class="ad">Net revenue margin stable despite mix shift to wallet</div></div></div>
+  </div>
+
+  <div class="g4">
+    <div class="kpi"><div class="kpi-ic" style="background:linear-gradient(135deg,#5E5CE6,#BF5AF2)"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></div><div class="kpi-lb">Total Payment Volume</div><div class="kpi-vl">AED 9.42B</div><div><span class="pill up">▲ 18.6%</span><span class="kpi-ft">vs PY</span></div></div>
+    <div class="kpi"><div class="kpi-ic" style="background:linear-gradient(135deg,#0071E3,#32ADE6)"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg></div><div class="kpi-lb">Net Revenue</div><div class="kpi-vl">AED 130.0M</div><div><span class="pill up">▲ 16.2%</span><span class="kpi-ft">vs PY</span></div></div>
+    <div class="kpi"><div class="kpi-ic" style="background:linear-gradient(135deg,#30D158,#32ADE6)"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div><div class="kpi-lb">EBITDA Margin</div><div class="kpi-vl">23.4%</div><div><span class="pill up">▲ 180 bps</span><span class="kpi-ft">vs PY</span></div></div>
+    <div class="kpi"><div class="kpi-ic" style="background:linear-gradient(135deg,#FF9F0A,#FF3B30)"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div><div class="kpi-lb">Take Rate</div><div class="kpi-vl">1.38%</div><div><span class="pill dn">▼ 4 bps</span><span class="kpi-ft">vs PY</span></div></div>
+  </div>
+
+  <div class="g2">
+    <div class="card"><h3>Net Revenue and TPV Trend</h3><div class="csub">Quarterly, AED M (revenue) and AED B (volume)</div>
+      <div class="legend"><div><span class="sw" style="background:var(--accent)"></span>Net Revenue</div><div><span class="sw" style="background:var(--teal)"></span>TPV</div></div>
+      <div class="chart-wrap"><canvas id="ovTrend" role="img" aria-label="Net revenue and TPV trend"></canvas></div>
+    </div>
+    <div class="card"><h3>Net Revenue by Product Line</h3><div class="csub">QTD contribution by stream</div>
+      <div class="legend"><div><span class="sw" style="background:var(--accent)"></span>Wallet</div><div><span class="sw" style="background:var(--blue)"></span>Remittance</div><div><span class="sw" style="background:var(--teal)"></span>Merchant Acquiring</div><div><span class="sw" style="background:var(--orange)"></span>Bill Pay</div></div>
+      <div class="chart-wrap"><canvas id="ovMix" role="img" aria-label="Net revenue by product line"></canvas></div>
+    </div>
+  </div>
+
+  <div class="g3">
+    <div class="drill" onclick="showPage('payments',document.querySelectorAll('.nav-it')[1])"><div class="dic" style="background:linear-gradient(135deg,#5E5CE6,#BF5AF2)"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></div><h4>Payments Performance</h4><p>TPV, transaction count, take rate and unit economics by product.</p><div class="ms"><div><div class="l">Txns QTD</div><div class="v">61.4M</div></div><div><div class="l">Avg Ticket</div><div class="v">AED 153</div></div></div><div class="arr">→</div></div>
+    <div class="drill" onclick="showPage('reg',document.querySelectorAll('.nav-it')[6])"><div class="dic" style="background:linear-gradient(135deg,#0071E3,#32ADE6)"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><h4>Regulatory &amp; Capital</h4><p>CBO capital adequacy, safeguarded client funds and reserves.</p><div class="ms"><div><div class="l">Capital Ratio</div><div class="v">14.2%</div></div><div><div class="l">Safeguarded</div><div class="v">AED 612M</div></div></div><div class="arr">→</div></div>
+    <div class="drill" onclick="showPage('ifrs',document.querySelectorAll('.nav-it')[8])"><div class="dic" style="background:linear-gradient(135deg,#FF9F0A,#FF3B30)"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div><h4>IFRS &amp; Compliance</h4><p>IFRS 9 ECL, IFRS 15 revenue recognition and IAS 38 platform capitalisation.</p><div class="ms"><div><div class="l">ECL Provision</div><div class="v">AED 4.1M</div></div><div><div class="l">Standards</div><div class="v">4</div></div></div><div class="arr">→</div></div>
+  </div>
+</div>
+
+<!-- PAYMENTS -->
+<div class="page" id="payments">
+  <div class="crumb"><a onclick="showPage('overview',document.querySelectorAll('.nav-it')[0])">Overview</a> › Payments Performance</div>
+  <div class="g4">
+    <div class="kpi"><div class="kpi-ic" style="background:linear-gradient(135deg,#5E5CE6,#BF5AF2)"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="1" y1="10" x2="23" y2="10"/><rect x="1" y="4" width="22" height="16" rx="2"/></svg></div><div class="kpi-lb">TPV QTD</div><div class="kpi-vl">AED 9.42B</div><div><span class="pill up">▲ 18.6%</span></div></div>
+    <div class="kpi"><div class="kpi-ic" style="background:linear-gradient(135deg,#0071E3,#32ADE6)"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg></div><div class="kpi-lb">Transactions</div><div class="kpi-vl">61.4M</div><div><span class="pill up">▲ 21.0%</span></div></div>
+    <div class="kpi"><div class="kpi-ic" style="background:linear-gradient(135deg,#30D158,#32ADE6)"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div><div class="kpi-lb">Avg Ticket Size</div><div class="kpi-vl">AED 153</div><div><span class="pill dn">▼ 2.0%</span></div></div>
+    <div class="kpi"><div class="kpi-ic" style="background:linear-gradient(135deg,#FF9F0A,#FF3B30)"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"/></svg></div><div class="kpi-lb">Take Rate</div><div class="kpi-vl">1.38%</div><div><span class="pill dn">▼ 4 bps</span></div></div>
+  </div>
+  <div class="g31">
+    <div class="card"><h3>TPV and Transactions by Month</h3><div class="csub">AED B and millions of transactions</div>
+      <div class="legend"><div><span class="sw" style="background:var(--accent)"></span>TPV</div><div><span class="sw" style="background:var(--teal)"></span>Transactions</div></div>
+      <div class="chart-wrap"><canvas id="payTrend" role="img" aria-label="TPV and transactions by month"></canvas></div>
+    </div>
+    <div class="card"><h3>Take Rate by Product</h3><div class="csub">Net revenue / volume</div>
+      <div class="pg-row"><div class="pg-lb">Remittance</div><div class="pg-tr"><div class="pg-fl" style="width:88%;background:var(--blue)"></div></div><div class="pg-vl">2.10%</div></div>
+      <div class="pg-row"><div class="pg-lb">Merchant Acquiring</div><div class="pg-tr"><div class="pg-fl" style="width:70%;background:var(--teal)"></div></div><div class="pg-vl">1.65%</div></div>
+      <div class="pg-row"><div class="pg-lb">Bill Pay</div><div class="pg-tr"><div class="pg-fl" style="width:42%;background:var(--orange)"></div></div><div class="pg-vl">0.95%</div></div>
+      <div class="pg-row"><div class="pg-lb">Wallet Transfers</div><div class="pg-tr"><div class="pg-fl" style="width:30%;background:var(--accent)"></div></div><div class="pg-vl">0.68%</div></div>
+      <div class="mini"><div><div class="l">Blended</div><div class="v" style="color:var(--accent)">1.38%</div></div><div><div class="l">Cost / Txn</div><div class="v">AED 0.41</div></div><div><div class="l">Contribution</div><div class="v" style="color:var(--green)">63%</div></div></div>
+    </div>
+  </div>
+  <div class="card"><h3>Product Line Unit Economics</h3><div class="csub">QTD, fictional figures</div>
+    <table><thead><tr><th>Product</th><th>TPV (AED M)</th><th>Txns (M)</th><th>Net Rev (AED M)</th><th>Take Rate</th><th>YoY</th></tr></thead><tbody>
+      <tr><td>Remittance</td><td>2,140</td><td>8.2</td><td>44.9</td><td>2.10%</td><td><span class="tp" style="background:var(--green-s);color:#1A9E42">▲ 14%</span></td></tr>
+      <tr><td>Merchant Acquiring</td><td>3,260</td><td>22.6</td><td>53.8</td><td>1.65%</td><td><span class="tp" style="background:var(--green-s);color:#1A9E42">▲ 24%</span></td></tr>
+      <tr><td>Bill Pay</td><td>1,580</td><td>14.1</td><td>15.0</td><td>0.95%</td><td><span class="tp" style="background:var(--green-s);color:#1A9E42">▲ 9%</span></td></tr>
+      <tr><td>Wallet Transfers</td><td>2,440</td><td>16.5</td><td>16.6</td><td>0.68%</td><td><span class="tp" style="background:var(--orange-s);color:#C07500">▲ 4%</span></td></tr>
+    </tbody></table>
+  </div>
+</div>
+
+<!-- P&L -->
+<div class="page" id="pnl">
+  <div class="crumb"><a onclick="showPage('overview',document.querySelectorAll('.nav-it')[0])">Overview</a> › P&amp;L Analysis</div>
+  <div class="g4">
+    <div class="kpi"><div class="kpi-lb">Gross Payment Revenue</div><div class="kpi-vl">AED 198.4M</div><div><span class="pill up">▲ 17.8%</span></div></div>
+    <div class="kpi"><div class="kpi-lb">Net Revenue</div><div class="kpi-vl">AED 130.0M</div><div><span class="pill up">▲ 16.2%</span></div></div>
+    <div class="kpi"><div class="kpi-lb">EBITDA</div><div class="kpi-vl">AED 30.4M</div><div><span class="pill up">▲ 26.1%</span></div></div>
+    <div class="kpi"><div class="kpi-lb">Net Margin</div><div class="kpi-vl">14.6%</div><div><span class="pill up">▲ 120 bps</span></div></div>
+  </div>
+  <div class="g31">
+    <div class="card"><h3>Net Revenue to Net Profit Bridge</h3><div class="csub">QTD, AED M</div>
+      <div class="wf-row"><div class="wf-lb">Net Revenue</div><div class="wf-tr"><div class="wf-fl" style="width:100%;background:var(--accent)"><span>130.0</span></div></div><div class="wf-vl">130.0</div></div>
+      <div class="wf-row"><div class="wf-lb">Processing Costs</div><div class="wf-tr"><div class="wf-fl" style="width:24%;background:var(--red)"><span>-31.2</span></div></div><div class="wf-vl">98.8</div></div>
+      <div class="wf-row"><div class="wf-lb">Staff Costs</div><div class="wf-tr"><div class="wf-fl" style="width:30%;background:var(--red)"><span>-39.0</span></div></div><div class="wf-vl">59.8</div></div>
+      <div class="wf-row"><div class="wf-lb">Tech &amp; Compliance</div><div class="wf-tr"><div class="wf-fl" style="width:23%;background:var(--red)"><span>-29.4</span></div></div><div class="wf-vl">30.4</div></div>
+      <div class="wf-row"><div class="wf-lb">D&amp;A + Tax</div><div class="wf-tr"><div class="wf-fl" style="width:9%;background:var(--orange)"><span>-11.4</span></div></div><div class="wf-vl">19.0</div></div>
+      <div class="wf-row"><div class="wf-lb">Net Profit</div><div class="wf-tr"><div class="wf-fl" style="width:15%;background:var(--green)"><span>19.0</span></div></div><div class="wf-vl">19.0</div></div>
+    </div>
+    <div class="card"><h3>Cost Structure</h3><div class="csub">QTD opex split</div>
+      <div class="legend"><div><span class="sw" style="background:var(--red)"></span>Processing</div><div><span class="sw" style="background:var(--orange)"></span>Staff</div><div><span class="sw" style="background:var(--blue)"></span>Tech &amp; Compliance</div></div>
+      <div class="chart-sm"><canvas id="pnlDonut" role="img" aria-label="Cost structure"></canvas></div>
+    </div>
+  </div>
+  <div class="card"><h3>P&amp;L Summary</h3><div class="csub">QTD vs PY, AED M</div>
+    <table><thead><tr><th>Line</th><th>QTD</th><th>PY</th><th>Var</th><th>% Net Rev</th></tr></thead><tbody>
+      <tr><td>Gross payment revenue</td><td>198.4</td><td>168.4</td><td><span class="tp" style="background:var(--green-s);color:#1A9E42">▲ 17.8%</span></td><td>152.6%</td></tr>
+      <tr><td>Less: scheme &amp; partner fees</td><td>(68.4)</td><td>(56.5)</td><td><span class="tp" style="background:var(--red-s);color:#CC2F26">▲ 21.1%</span></td><td>52.6%</td></tr>
+      <tr><td>Net revenue</td><td>130.0</td><td>111.9</td><td><span class="tp" style="background:var(--green-s);color:#1A9E42">▲ 16.2%</span></td><td>100.0%</td></tr>
+      <tr><td>Processing costs</td><td>(31.2)</td><td>(28.4)</td><td><span class="tp" style="background:var(--orange-s);color:#C07500">▲ 9.9%</span></td><td>24.0%</td></tr>
+      <tr><td>Staff costs</td><td>(39.0)</td><td>(35.8)</td><td><span class="tp" style="background:var(--orange-s);color:#C07500">▲ 8.9%</span></td><td>30.0%</td></tr>
+      <tr><td>Tech &amp; compliance</td><td>(29.4)</td><td>(23.6)</td><td><span class="tp" style="background:var(--red-s);color:#CC2F26">▲ 24.6%</span></td><td>22.6%</td></tr>
+      <tr><td><strong>EBITDA</strong></td><td><strong>30.4</strong></td><td><strong>24.1</strong></td><td><span class="tp" style="background:var(--green-s);color:#1A9E42">▲ 26.1%</span></td><td>23.4%</td></tr>
+    </tbody></table>
+  </div>
+</div>
+
+<!-- WORKING CAPITAL -->
+<div class="page" id="wc">
+  <div class="crumb"><a onclick="showPage('overview',document.querySelectorAll('.nav-it')[0])">Overview</a> › Working Capital</div>
+  <div class="insight b"><div class="it">Settlement cycle is the working capital driver</div><div class="id">As a PSP, the gap between merchant settlement payouts and scheme funding receipts drives net working capital. Safeguarded client funds are held separately and excluded from operating WC.</div></div>
+  <div class="g4">
+    <div class="kpi"><div class="kpi-lb">Receivables Days</div><div class="kpi-vl">28 days</div><div><span class="pill up">▼ 3 days</span></div></div>
+    <div class="kpi"><div class="kpi-lb">Settlement Payable Days</div><div class="kpi-vl">21 days</div><div><span class="pill dn">▲ 2 days</span></div></div>
+    <div class="kpi"><div class="kpi-lb">Net Settlement Cycle</div><div class="kpi-vl">7 days</div><div><span class="pill up">▼ 5 days</span></div></div>
+    <div class="kpi"><div class="kpi-lb">Float Income</div><div class="kpi-vl">AED 6.8M</div><div><span class="pill up">▲ 19%</span></div></div>
+  </div>
+  <div class="g2">
+    <div class="card"><h3>Settlement Cycle Trend</h3><div class="csub">Days, quarterly</div>
+      <div class="legend"><div><span class="sw" style="background:var(--blue)"></span>Receivable Days</div><div><span class="sw" style="background:var(--orange)"></span>Payable Days</div><div><span class="sw" style="background:var(--accent)"></span>Net Cycle</div></div>
+      <div class="chart-wrap"><canvas id="wcTrend" role="img" aria-label="Settlement cycle trend"></canvas></div>
+    </div>
+    <div class="card"><h3>Working Capital Components</h3><div class="csub">AED M, period end</div>
+      <div class="pg-row"><div class="pg-lb">Scheme Receivables</div><div class="pg-tr"><div class="pg-fl" style="width:90%;background:var(--blue)"></div></div><div class="pg-vl">152</div></div>
+      <div class="pg-row"><div class="pg-lb">Merchant Settlement</div><div class="pg-tr"><div class="pg-fl" style="width:68%;background:var(--orange)"></div></div><div class="pg-vl">114</div></div>
+      <div class="pg-row"><div class="pg-lb">Prepaid Licences</div><div class="pg-tr"><div class="pg-fl" style="width:20%;background:var(--teal)"></div></div><div class="pg-vl">34</div></div>
+      <div class="pg-row"><div class="pg-lb">Accrued Opex</div><div class="pg-tr"><div class="pg-fl" style="width:28%;background:var(--purple)"></div></div><div class="pg-vl">47</div></div>
+      <div class="mini"><div><div class="l">Net WC</div><div class="v">AED 25M</div></div><div><div class="l">WC / Rev</div><div class="v">4.8%</div></div><div><div class="l">Trend</div><div class="v" style="color:var(--green)">Improving</div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- BVA -->
+<div class="page" id="bva">
+  <div class="crumb"><a onclick="showPage('overview',document.querySelectorAll('.nav-it')[0])">Overview</a> › Budget vs Actual</div>
+  <div class="g3">
+    <div class="kpi"><div class="kpi-lb">Net Revenue Variance</div><div class="kpi-vl">+AED 4.8M</div><div><span class="pill up">▲ 3.8%</span></div></div>
+    <div class="kpi"><div class="kpi-lb">EBITDA Variance</div><div class="kpi-vl">+AED 2.1M</div><div><span class="pill up">▲ 7.4%</span></div></div>
+    <div class="kpi"><div class="kpi-lb">Opex Variance</div><div class="kpi-vl">-AED 1.9M</div><div><span class="pill wn">▲ 2.0%</span></div></div>
+  </div>
+  <div class="g2">
+    <div class="card"><h3>Net Revenue: Budget vs Actual</h3><div class="csub">By quarter, AED M</div>
+      <div class="legend"><div><span class="sw" style="background:var(--t3)"></span>Budget</div><div><span class="sw" style="background:var(--accent)"></span>Actual</div></div>
+      <div class="chart-wrap"><canvas id="bvaBar" role="img" aria-label="Budget vs actual revenue"></canvas></div>
+    </div>
+    <div class="card"><h3>Department Cost Variance</h3><div class="csub">Actual vs budget, QTD</div>
+      <div class="pg-row"><div class="pg-lb">Technology</div><div class="pg-tr"><div class="pg-fl" style="width:74%;background:var(--red)"></div></div><div class="pg-vl">+6.2%</div></div>
+      <div class="pg-row"><div class="pg-lb">Compliance &amp; Risk</div><div class="pg-tr"><div class="pg-fl" style="width:58%;background:var(--orange)"></div></div><div class="pg-vl">+4.1%</div></div>
+      <div class="pg-row"><div class="pg-lb">Operations</div><div class="pg-tr"><div class="pg-fl" style="width:40%;background:var(--green)"></div></div><div class="pg-vl">-1.8%</div></div>
+      <div class="pg-row"><div class="pg-lb">Sales &amp; Marketing</div><div class="pg-tr"><div class="pg-fl" style="width:46%;background:var(--orange)"></div></div><div class="pg-vl">+2.4%</div></div>
+      <div class="pg-row"><div class="pg-lb">G&amp;A</div><div class="pg-tr"><div class="pg-fl" style="width:34%;background:var(--green)"></div></div><div class="pg-vl">-0.9%</div></div>
+      <div class="insight o" style="margin-top:14px;margin-bottom:0"><div class="it">Technology overspend flagged</div><div class="id">Platform scaling and new CBO reporting tooling drove a 6.2% overrun. Reforecast for next quarter underway.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- CASH FLOW -->
+<div class="page" id="cash">
+  <div class="crumb"><a onclick="showPage('overview',document.querySelectorAll('.nav-it')[0])">Overview</a> › Cash Flow</div>
+  <div class="g4">
+    <div class="kpi"><div class="kpi-lb">Operating Cash Flow</div><div class="kpi-vl">AED 27.6M</div><div><span class="pill up">▲ 22%</span></div></div>
+    <div class="kpi"><div class="kpi-lb">Investing</div><div class="kpi-vl">-AED 12.4M</div><div><span class="pill wn">Platform</span></div></div>
+    <div class="kpi"><div class="kpi-lb">Free Cash Flow</div><div class="kpi-vl">AED 15.2M</div><div><span class="pill up">▲ 31%</span></div></div>
+    <div class="kpi"><div class="kpi-lb">Cash Conversion</div><div class="kpi-vl">91%</div><div><span class="pill up">▲ 4 pts</span></div></div>
+  </div>
+  <div class="g31">
+    <div class="card"><h3>Cash Flow Bridge</h3><div class="csub">QTD, AED M (operating cash only, excludes safeguarded funds)</div>
+      <div class="wf-row"><div class="wf-lb">EBITDA</div><div class="wf-tr"><div class="wf-fl" style="width:100%;background:var(--accent)"><span>30.4</span></div></div><div class="wf-vl">30.4</div></div>
+      <div class="wf-row"><div class="wf-lb">WC Movement</div><div class="wf-tr"><div class="wf-fl" style="width:9%;background:var(--green)"><span>+2.8</span></div></div><div class="wf-vl">33.2</div></div>
+      <div class="wf-row"><div class="wf-lb">Tax Paid</div><div class="wf-tr"><div class="wf-fl" style="width:18%;background:var(--red)"><span>-5.6</span></div></div><div class="wf-vl">27.6</div></div>
+      <div class="wf-row"><div class="wf-lb">Capex</div><div class="wf-tr"><div class="wf-fl" style="width:41%;background:var(--red)"><span>-12.4</span></div></div><div class="wf-vl">15.2</div></div>
+      <div class="wf-row"><div class="wf-lb">Free Cash Flow</div><div class="wf-tr"><div class="wf-fl" style="width:50%;background:var(--green)"><span>15.2</span></div></div><div class="wf-vl">15.2</div></div>
+    </div>
+    <div class="card"><h3>Capex vs Depreciation</h3><div class="csub">AED M, quarterly</div>
+      <div class="legend"><div><span class="sw" style="background:var(--blue)"></span>Capex</div><div><span class="sw" style="background:var(--t3)"></span>Depreciation</div></div>
+      <div class="chart-sm"><canvas id="cashBar" role="img" aria-label="Capex vs depreciation"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- REGULATORY -->
+<div class="page" id="reg">
+  <div class="crumb"><a onclick="showPage('overview',document.querySelectorAll('.nav-it')[0])">Overview</a> › Regulatory &amp; Capital</div>
+  <div class="insight b"><div class="it">Central Bank of Oman regulatory view</div><div class="id">Capital adequacy, safeguarding of client funds and prudential reserves tracked against CBO Payment Service Provider requirements. Client money is ring-fenced and reported separately from group operating capital.</div></div>
+  <div class="g4">
+    <div class="kpi"><div class="kpi-ic" style="background:linear-gradient(135deg,#0071E3,#32ADE6)"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><div class="kpi-lb">Capital Adequacy</div><div class="kpi-vl">14.2%</div><div><span class="pill up">vs 12% min</span></div></div>
+    <div class="kpi"><div class="kpi-lb">Safeguarded Funds</div><div class="kpi-vl">AED 612M</div><div><span class="pill up">100% covered</span></div></div>
+    <div class="kpi"><div class="kpi-lb">Liquid Reserves</div><div class="kpi-vl">AED 88M</div><div><span class="pill up">▲ 12%</span></div></div>
+    <div class="kpi"><div class="kpi-lb">Chargeback Ratio</div><div class="kpi-vl">0.61%</div><div><span class="pill wn">▲ 22 bps</span></div></div>
+  </div>
+  <div class="g2">
+    <div class="card"><h3>Capital Adequacy vs CBO Minimum</h3><div class="csub">Quarterly, %</div>
+      <div class="legend"><div><span class="sw" style="background:var(--accent)"></span>Actual Ratio</div><div><span class="sw" style="background:var(--red)"></span>CBO Minimum</div></div>
+      <div class="chart-wrap"><canvas id="regTrend" role="img" aria-label="Capital adequacy trend"></canvas></div>
+    </div>
+    <div class="card"><h3>Compliance Scorecard</h3><div class="csub">CBO and scheme requirements</div>
+      <table><thead><tr><th>Requirement</th><th>Status</th><th>Headroom</th></tr></thead><tbody>
+        <tr><td>Minimum capital (12%)</td><td><span class="tp" style="background:var(--green-s);color:#1A9E42">Met</span></td><td>+220 bps</td></tr>
+        <tr><td>Client fund safeguarding</td><td><span class="tp" style="background:var(--green-s);color:#1A9E42">Met</span></td><td>100%</td></tr>
+        <tr><td>Liquidity coverage</td><td><span class="tp" style="background:var(--green-s);color:#1A9E42">Met</span></td><td>+18%</td></tr>
+        <tr><td>Chargeback threshold (0.65%)</td><td><span class="tp" style="background:var(--orange-s);color:#C07500">Watch</span></td><td>+4 bps</td></tr>
+        <tr><td>Quarterly CBO return</td><td><span class="tp" style="background:var(--green-s);color:#1A9E42">Filed</span></td><td>On time</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+</div>
+
+<!-- CAPITAL RETURNS -->
+<div class="page" id="returns">
+  <div class="crumb"><a onclick="showPage('overview',document.querySelectorAll('.nav-it')[0])">Overview</a> › Capital Returns</div>
+  <div class="g4">
+    <div class="kpi"><div class="kpi-lb">ROCE</div><div class="kpi-vl">19.8%</div><div><span class="pill up">▲ 210 bps</span></div></div>
+    <div class="kpi"><div class="kpi-lb">RONA</div><div class="kpi-vl">22.4%</div><div><span class="pill up">▲ 180 bps</span></div></div>
+    <div class="kpi"><div class="kpi-lb">ROE</div><div class="kpi-vl">17.1%</div><div><span class="pill up">▲ 140 bps</span></div></div>
+    <div class="kpi"><div class="kpi-lb">Asset Turnover</div><div class="kpi-vl">1.34x</div><div><span class="pill up">▲ 0.08x</span></div></div>
+  </div>
+  <div class="g31">
+    <div class="card"><h3>DuPont Decomposition</h3><div class="csub">ROE drivers</div>
+      <div class="wf-row"><div class="wf-lb">Net Margin</div><div class="wf-tr"><div class="wf-fl" style="width:55%;background:var(--accent)"><span>14.6%</span></div></div><div class="wf-vl">14.6%</div></div>
+      <div class="wf-row"><div class="wf-lb">Asset Turnover</div><div class="wf-tr"><div class="wf-fl" style="width:67%;background:var(--blue)"><span>1.34x</span></div></div><div class="wf-vl">1.34x</div></div>
+      <div class="wf-row"><div class="wf-lb">Equity Multiplier</div><div class="wf-tr"><div class="wf-fl" style="width:44%;background:var(--teal)"><span>0.87x</span></div></div><div class="wf-vl">0.87x</div></div>
+      <div class="wf-row"><div class="wf-lb">ROE</div><div class="wf-tr"><div class="wf-fl" style="width:60%;background:var(--green)"><span>17.1%</span></div></div><div class="wf-vl">17.1%</div></div>
+    </div>
+    <div class="card"><h3>Returns Trend</h3><div class="csub">Quarterly, %</div>
+      <div class="legend"><div><span class="sw" style="background:var(--accent)"></span>ROCE</div><div><span class="sw" style="background:var(--teal)"></span>ROE</div></div>
+      <div class="chart-sm"><canvas id="retTrend" role="img" aria-label="Returns trend"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- IFRS -->
+<div class="page" id="ifrs">
+  <div class="crumb"><a onclick="showPage('overview',document.querySelectorAll('.nav-it')[0])">Overview</a> › IFRS &amp; Compliance</div>
+  <div class="insight b"><div class="it">Key standards applied for a payments business</div><div class="id">Revenue, expected credit loss, platform capitalisation and lease accounting drive the most judgement in a digital payments group.</div></div>
+  <div class="g2">
+    <div class="card"><h3>IFRS 15 — Revenue Recognition</h3><div class="csub">Payment processing and transaction fees</div>
+      <p style="font-size:12.5px;color:var(--t2);line-height:1.6">Transaction fees are recognised at the point the payment is processed, as the performance obligation is satisfied at a point in time. Gross versus net presentation is assessed per arrangement; the group reports net revenue where it acts as agent passing through scheme and partner fees.</p>
+      <div class="mini"><div><div class="l">Net Rev QTD</div><div class="v" style="color:var(--accent)">AED 130.0M</div></div><div><div class="l">Pass-through</div><div class="v">Net basis</div></div></div>
+    </div>
+    <div class="card"><h3>IFRS 9 — Expected Credit Loss</h3><div class="csub">Merchant advances and settlement receivables</div>
+      <p style="font-size:12.5px;color:var(--t2);line-height:1.6">ECL provisions are held against merchant settlement receivables and any merchant credit exposure, using a forward-looking model staged by days past due. Chargeback exposure is provided for separately under a probability-weighted approach.</p>
+      <div class="mini"><div><div class="l">ECL Provision</div><div class="v" style="color:var(--orange)">AED 4.1M</div></div><div><div class="l">Coverage</div><div class="v">1.9%</div></div></div>
+    </div>
+  </div>
+  <div class="g2">
+    <div class="card"><h3>IAS 38 — Platform Capitalisation</h3><div class="csub">Internally developed software</div>
+      <p style="font-size:12.5px;color:var(--t2);line-height:1.6">Development costs for the payments platform meeting IAS 38 criteria are capitalised and amortised over their useful life, while research-phase and maintenance costs are expensed. Disciplined classification protects reported EBITDA and reflects the true intangible asset base.</p>
+      <div class="mini"><div><div class="l">Capitalised</div><div class="v" style="color:var(--blue)">AED 38.5M</div></div><div><div class="l">Amortisation</div><div class="v">5 years</div></div></div>
+    </div>
+    <div class="card"><h3>IFRS 16 — Leases</h3><div class="csub">Offices and data centre</div>
+      <p style="font-size:12.5px;color:var(--t2);line-height:1.6">Office and data centre leases are recognised as right-of-use assets with corresponding lease liabilities, with depreciation and interest replacing straight-line rent expense in the P&amp;L.</p>
+      <div class="mini"><div><div class="l">ROU Asset</div><div class="v">AED 22.7M</div></div><div><div class="l">Lease Liability</div><div class="v">AED 24.1M</div></div></div>
+    </div>
+  </div>
+</div>
+
+</div>
+</div>
+</div>
+
+<script>
+const accent='#5E5CE6',teal='#32ADE6',blue='#0071E3',orange='#FF9F0A',red='#FF3B30',green='#30D158',t3='#AEAEB2';
+Chart.defaults.color=t3;Chart.defaults.borderColor='#F2F2F7';Chart.defaults.font.family="'Figtree', sans-serif";Chart.defaults.font.size=11;
+const chartsBuilt={};
+const q4=['Q1','Q2','Q3','Q4'];
+const noLeg={plugins:{legend:{display:false}}};
+const yGrid={grid:{color:'#F2F2F7'}},xGrid={grid:{display:false}};
+
+function showPage(id,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.nav-it').forEach(n=>n.classList.remove('active'));
+  if(el)el.classList.add('active');
+  const titles={overview:['Finance Overview','Digital payments group performance summary'],payments:['Payments Performance','TPV, transactions and take rate by product'],pnl:['P&L Analysis','Revenue bridge, cost structure and margins'],wc:['Working Capital','Settlement cycle and float management'],bva:['Budget vs Actual','Variance against plan'],cash:['Cash Flow','Operating, investing and free cash flow'],reg:['Regulatory & Capital','CBO capital adequacy and client fund safeguarding'],returns:['Capital Returns','ROCE, ROE and DuPont decomposition'],ifrs:['IFRS & Compliance','Revenue, ECL, capitalisation and leases']};
+  document.getElementById('ptitle').textContent=titles[id][0];
+  document.getElementById('psub').textContent=titles[id][1];
+  buildCharts(id);
+}
+
+function buildCharts(id){
+  if(chartsBuilt[id])return;chartsBuilt[id]=true;
+  const bar=(c,d)=>({type:'bar',data:d,options:{...noLeg,maintainAspectRatio:false,scales:{y:yGrid,x:xGrid}}});
+  if(id==='overview'){
+    new Chart(ovTrend,{data:{labels:q4,datasets:[{type:'bar',label:'Net Revenue',data:[108,116,124,130],backgroundColor:accent,borderRadius:4,borderSkipped:false,yAxisID:'y',order:2},{type:'line',label:'TPV',data:[7.2,8.0,8.7,9.4],borderColor:teal,backgroundColor:teal,tension:0.4,pointRadius:4,pointBorderColor:'#fff',pointBorderWidth:2,yAxisID:'y1',order:1}]},options:{...noLeg,maintainAspectRatio:false,scales:{y:{...yGrid,position:'left'},y1:{position:'right',grid:{display:false}},x:xGrid}}});
+    new Chart(ovMix,{type:'doughnut',data:{labels:['Wallet','Remittance','Merchant','Bill Pay'],datasets:[{data:[16.6,44.9,53.8,15.0],backgroundColor:[accent,blue,teal,orange],borderWidth:3,borderColor:'#fff'}]},options:{...noLeg,maintainAspectRatio:false,cutout:'70%'}});
+  }
+  if(id==='payments'){
+    new Chart(payTrend,{data:{labels:['Jul','Aug','Sep'],datasets:[{type:'bar',label:'TPV',data:[3.0,3.1,3.3],backgroundColor:accent,borderRadius:4,borderSkipped:false,yAxisID:'y'},{type:'line',label:'Txns',data:[19.8,20.4,21.2],borderColor:teal,backgroundColor:teal,tension:0.4,pointRadius:4,pointBorderColor:'#fff',pointBorderWidth:2,yAxisID:'y1'}]},options:{...noLeg,maintainAspectRatio:false,scales:{y:{...yGrid,position:'left'},y1:{position:'right',grid:{display:false}},x:xGrid}}});
+  }
+  if(id==='pnl'){
+    new Chart(pnlDonut,{type:'doughnut',data:{labels:['Processing','Staff','Tech & Compliance'],datasets:[{data:[31.2,39.0,29.4],backgroundColor:[red,orange,blue],borderWidth:3,borderColor:'#fff'}]},options:{...noLeg,maintainAspectRatio:false,cutout:'72%'}});
+  }
+  if(id==='wc'){
+    new Chart(wcTrend,{data:{labels:q4,datasets:[{label:'Receivable',data:[33,31,30,28],borderColor:blue,backgroundColor:blue,tension:0.4,pointRadius:4,pointBorderColor:'#fff',pointBorderWidth:2},{label:'Payable',data:[18,19,20,21],borderColor:orange,backgroundColor:orange,tension:0.4,pointRadius:4,pointBorderColor:'#fff',pointBorderWidth:2},{label:'Net',data:[15,12,10,7],borderColor:accent,backgroundColor:accent,tension:0.4,pointRadius:4,pointBorderColor:'#fff',pointBorderWidth:2}]},options:{...noLeg,maintainAspectRatio:false,scales:{y:yGrid,x:xGrid}}});
+  }
+  if(id==='bva'){
+    new Chart(bvaBar,{type:'bar',data:{labels:q4,datasets:[{label:'Budget',data:[105,113,120,125],backgroundColor:t3,borderRadius:4,borderSkipped:false},{label:'Actual',data:[108,116,124,130],backgroundColor:accent,borderRadius:4,borderSkipped:false}]},options:{...noLeg,maintainAspectRatio:false,scales:{y:yGrid,x:xGrid}}});
+  }
+  if(id==='cash'){
+    new Chart(cashBar,{type:'bar',data:{labels:q4,datasets:[{label:'Capex',data:[9.8,10.6,11.5,12.4],backgroundColor:blue,borderRadius:4,borderSkipped:false},{label:'Depreciation',data:[6.2,6.6,7.0,7.4],backgroundColor:t3,borderRadius:4,borderSkipped:false}]},options:{...noLeg,maintainAspectRatio:false,scales:{y:yGrid,x:xGrid}}});
+  }
+  if(id==='reg'){
+    new Chart(regTrend,{data:{labels:q4,datasets:[{label:'Actual',data:[15.1,14.8,14.5,14.2],borderColor:accent,backgroundColor:accent,tension:0.4,pointRadius:4,pointBorderColor:'#fff',pointBorderWidth:2},{label:'Min',data:[12,12,12,12],borderColor:red,backgroundColor:red,borderDash:[5,4],tension:0,pointRadius:0}]},options:{...noLeg,maintainAspectRatio:false,scales:{y:{...yGrid,min:10},x:xGrid}}});
+  }
+  if(id==='returns'){
+    new Chart(retTrend,{data:{labels:q4,datasets:[{label:'ROCE',data:[17.7,18.4,19.1,19.8],borderColor:accent,backgroundColor:accent,tension:0.4,pointRadius:4,pointBorderColor:'#fff',pointBorderWidth:2},{label:'ROE',data:[15.7,16.2,16.7,17.1],borderColor:teal,backgroundColor:teal,tension:0.4,pointRadius:4,pointBorderColor:'#fff',pointBorderWidth:2}]},options:{...noLeg,maintainAspectRatio:false,scales:{y:yGrid,x:xGrid}}});
+  }
+}
+buildCharts('overview');
+</script>
+</body>
+</html>
